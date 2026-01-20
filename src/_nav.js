@@ -17,49 +17,71 @@ import {
 import { CNavGroup, CNavItem, CNavTitle } from '@coreui/react'
 
 const _nav = [
+  //SECCIÓN ADMINISTRADOR
   {
     component: CNavItem,
-    name: 'administracion',
+    name: 'Dashboard',
     to: '/dashboard',
     icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" />,
-    badge: {
-      color: 'info',
-      text: 'NEW',
-    },
+    badge: { color: 'info', text: 'ADMIN' },
+    permission: 'admin', 
   },
-
   {
     component: CNavItem,
     name: 'Estudiantes',
     to: '/users',
     icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    permission: 'admin', // <--- SOLO ADMIN
   },
   {
     component: CNavItem,
     name: 'Publicaciones',
     to: '/publications',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilNotes} customClassName="nav-icon" />, 
+    permission: 'admin', 
   },
-
+  
+  // SECCIÓN ESTUDIANTES 
   {
     component: CNavItem,
-    name: 'Foro',
+    name: 'Foro Estudiantil',
     to: '/foro',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
-  },
-
-  {
-    component: CNavItem,
-    name: 'Cerrar sesión',
-    to: '/login',
     icon: <CIcon icon={cilPencil} customClassName="nav-icon" />,
   },
 
   {
     component: CNavTitle,
-    name: 'Contenido x Semestres',
+    name: 'Módulos Estudiantiles',
+  },
+  {
+    component: CNavItem,
+    name: 'Incio',
+    to: '/modulos/usuarios',
+    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Foro de Discusión',
+    to: '/modulos/foro-discusion',
+    icon: <CIcon icon={cilPencil} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'perfil',
+    to: '/modulos/publicaciones',
+    icon: <CIcon icon={cilNotes} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Juego Educativo',
+    to: '/modulos/juego',
+    icon: <CIcon icon={cilStar} customClassName="nav-icon" />,
   },
 
+  {
+    component: CNavTitle,
+    name: 'Planes de Evaluación',
+  },
   {
     component: CNavGroup,
     name: 'Semestres',
@@ -71,53 +93,51 @@ const _nav = [
         name: 'Primer semestre',
         to: '/base/accordion',
       },
-      /*{
+      {
         component: CNavItem,
         name: 'Segundo semestre',
-        to: '/base/breadcrumbs',
-      }, 
-      /*{   
-        
-      
-      },*/
-      /*{
-        component: CNavItem,
-        name: 'tercer semestre',
-        to: '/base/cards',
+        to: '/base/accordion2',
       },
       {
         component: CNavItem,
-        name: 'cuarto semestre',
-        to: '/base/carousels',
+        name: 'Tercer semestre',
+        to: '/base/accordion3',
       },
       {
         component: CNavItem,
-        name: 'quinto semestre',
-        to: '/base/collapses',
+        name: 'Cuarto semestre',
+        to: '/base/accordion4',
       },
       {
         component: CNavItem,
-        name: 'sexto semestre',
-        to: '/base/list-groups',
+        name: 'Quinto semestre',
+        to: '/base/accordion5',
       },
       {
         component: CNavItem,
-        name: 'septimo semestre',
-        to: '/base/navs',
+        name: 'Sexto semestre',
+        to: '/base/accordion6',
       },
       {
         component: CNavItem,
-        name: 'octavo semestre',
-        to: '/base/paginations',
+        name: 'Séptimo semestre',
+        to: '/base/accordion7',
       },
       {
         component: CNavItem,
-        name: 'cinu',
-        to: '/base/placeholders',
+        name: 'Octavo semestre',
+        to: '/base/accordion8',
       },
       
-      },*/
     ],
+  },
+  
+  // errar sesión para todos
+  {
+    component: CNavItem,
+    name: 'Cerrar Sesión',
+    to: '/login',
+    icon: <CIcon icon={cilExternalLink} customClassName="nav-icon" />,
   },
 ]
 

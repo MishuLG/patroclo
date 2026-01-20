@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import axios from 'axios'
 import {
   CCard,
   CCardBody,
@@ -13,11 +14,8 @@ import {
 
 // palabras censuradas
 const BANNED_WORDS = ['tonto', 'idiota', 'estúpido', 'perro', 'puto', 'gay', 'liander']
-
-// Lista de emojis
 const emojis = ['😀', '😂', '😍', '🥳', '👍', '💡', '🔥']
 
-// --- FUNCIONES DE UTILIDAD ---
 const censorMessage = (content) => {
   let censored = content
   BANNED_WORDS.forEach((word) => {
@@ -29,29 +27,40 @@ const censorMessage = (content) => {
 }
 
 const ForumCrud = () => {
+  const API_URL = 'http://localhost:3001/messages'
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
 
-  const [discussions, setDiscussions] = useState([
-    {
-      id: 1,
-      author: 'Admin',
-      content: '¡Bienvenidos al foro! 🎉 Participa con respeto.',
-      timestamp: new Date().toLocaleTimeString(),
-      likes: 0, // Nueva propiedad para interactividad
-    },
-  ])
+  const [discussions, setDiscussions] = useState([])
   const [message, setMessage] = useState('')
+
+  // Cargar mensajes al iniciar
+  useEffect(() => {
+    fetchMessages()
+  }, [])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [discussions])
 
-  // --- NUEVA LÓGICA: MANEJO DE REACCIONES ---
-  const handleLike = (id) => {
-    setDiscussions(discussions.map(msg => 
-      msg.id === id ? { ...msg, likes: (msg.likes || 0) + 1 } : msg
-    ))
+  const fetchMessages = async () => {
+    try {
+      const res = await axios.get(API_URL)
+      setDiscussions(res.data)
+    } catch (e) { console.error('Error cargando mensajes:', e) }
+  }
+
+  const handleLike = async (id) => {
+    const msg = discussions.find((m) => m.id === id)
+    if (!msg) return
+
+    const updatedMsg = { ...msg, likes: (msg.likes || 0) + 1 }
+    // Optimistic Update
+    setDiscussions(discussions.map((d) => (d.id === id ? updatedMsg : d)))
+
+    try {
+      await axios.put(`${API_URL}/${id}`, updatedMsg)
+    } catch (e) { console.error(e) }
   }
 
   const addEmoji = (emoji) => {
@@ -66,28 +75,45 @@ const ForumCrud = () => {
     }, 0)
   }
 
-  const handleDeleteMessage = (id) => {
+  const handleDeleteMessage = async (id) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este mensaje?')) {
-      setDiscussions(discussions.filter((msg) => msg.id !== id))
+      try {
+        await axios.delete(`${API_URL}/${id}`)
+        setDiscussions(discussions.filter((msg) => msg.id !== id))
+      } catch (e) { console.error(e) }
     }
   }
 
-  const postMessage = () => {
+  const postMessage = async () => {
     const rawMessage = message.trim()
     if (!rawMessage || rawMessage.length > 255) return
 
     const safeContent = censorMessage(rawMessage)
+    
+    // Obtener nombre del usuario actual del localStorage (para el autor)
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'))
+    let authorName = 'Anónimo'
+    
+    if (currentUser) {
+      authorName = currentUser.username
+    }
+    // Si es el admin logueado
+    if (localStorage.getItem('userRole') === 'admin') {
+      authorName = 'Admin'
+    }
 
     const newMsg = {
-      id: Date.now(), // ID más confiable
-      author: 'You',
+      author: authorName,
       content: safeContent,
       timestamp: new Date().toLocaleTimeString(),
       likes: 0,
     }
 
-    setDiscussions([...discussions, newMsg])
-    setMessage('')
+    try {
+      const res = await axios.post(API_URL, newMsg)
+      setDiscussions([...discussions, res.data])
+      setMessage('')
+    } catch (e) { console.error(e) }
   }
 
   const handleSubmit = (e) => {
@@ -116,7 +142,12 @@ const ForumCrud = () => {
           style={{ maxHeight: 400, overflowY: 'auto', borderRadius: '8px' }}
         >
           {discussions.map(({ id, author, content, timestamp, likes }) => {
-            const isMe = author === 'You'
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'))
+            const myUsername = currentUser ? currentUser.username : ''
+            const myRole = localStorage.getItem('userRole')
+
+            // Lógica para determinar si el mensaje es "mío"
+            const isMe = (author === 'Admin' && myRole === 'admin') || (author === myUsername)
 
             return (
               <CListGroupItem

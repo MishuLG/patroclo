@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import {
   CButton,
   CCard,
@@ -9,12 +10,6 @@ import {
   CForm,
   CFormInput,
   CRow,
-  CModal,
-  CModalHeader,
-  CModalTitle,
-  CModalBody,
-  CModalFooter,
-  CAlert,
 } from '@coreui/react'
 import PasswordRecovery from '../../../components/PasswordRecovery/PasswordRecovery'
 import LoadingOverlay from '../../../components/LoadingOverlay/LoadingOverlay'
@@ -22,6 +17,8 @@ import AdminLoginModal from '../../../components/AdminLoginModal/AdminLoginModal
 
 const Login = () => {
   const navigate = useNavigate()
+  const API_URL = 'http://localhost:3001/users'
+
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -29,11 +26,9 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [showRecoveryModal, setShowRecoveryModal] = useState(false)
   const [isNavigating, setIsNavigating] = useState(false)
-
-  // Estado para mostrar modal administrador
   const [showAdminModal, setShowAdminModal] = useState(false)
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -42,26 +37,41 @@ const Login = () => {
       return
     }
 
-    const usersJson = localStorage.getItem('users')
-    const users = usersJson ? JSON.parse(usersJson) : []
-    const user = users.find((u) => u.username === username && u.password === password)
+    try {
+      
+      const response = await axios.get(`${API_URL}?username=${username}&password=${password}`)
+      const usersFound = response.data
 
-    if (user) {
-      localStorage.setItem('isAuthenticated', 'true')
-      localStorage.setItem(
-        'currentUser',
-        JSON.stringify({ username: user.username, email: user.email }),
-      )
-      navigate('/dashboard')
-    } else {
-      triggerError('Usuario o contraseña incorrectos')
+      if (usersFound.length > 0) {
+      
+        const user = usersFound[0]
+        
+        localStorage.setItem('isAuthenticated', 'true')
+        localStorage.setItem('userRole', 'student') 
+        localStorage.setItem(
+          'currentUser',
+          JSON.stringify({ username: user.username, email: user.email }),
+        )
+        
+        setIsNavigating(true)
+        setTimeout(() => navigate('/base/accordion'), 1000) 
+      } else {
+        triggerError('Usuario o contraseña incorrectos')
+      }
+    } catch (err) {
+      console.error(err)
+      triggerError('Error de conexión con el servidor')
     }
   }
 
   const handleAdminSuccess = () => {
+    
+    localStorage.setItem('isAuthenticated', 'true')
+    localStorage.setItem('userRole', 'admin')
+    
     setShowAdminModal(false)
     setIsNavigating(true)
-    setTimeout(() => navigate('/admin-dashboard'), 1000)
+    setTimeout(() => navigate('/dashboard'), 1000)
   }
 
   const triggerError = (msg) => {
@@ -163,13 +173,12 @@ const Login = () => {
             color: #2b87f4;
           }
 
-          /* Estilo para el modal de administrador */
           .admin-modal .modal-content {
-            background: rgba(0, 40, 80, 0.95) !important;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255, 255, 255, 0.2) !important;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
             color: white;
-            border-radius: 20px;
+            border-radius: 25px !important;
           }
         `}
       </style>
@@ -191,7 +200,7 @@ const Login = () => {
                     <h2 className="text-white fw-bold mb-4 text-center" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.5)' }}>Entrar</h2>
 
                     <div className="mb-3">
-                      <label className="label-resaltado">Usuario / Email</label>
+                      <label className="label-resaltado">Usuario</label>
                       <CFormInput
                         className={`custom-input py-2 ${error && !username ? 'input-empty' : ''}`}
                         placeholder="Ingresa tu usuario"
@@ -218,22 +227,21 @@ const Login = () => {
                       </div>
                     </div>
 
-                    <div className="d-flex justify-content-between mb-4">
+                    <div className="d-flex flex-column align-items-center mb-4">
                       <Link
                         to="#"
                         onClick={(e) => { e.preventDefault(); setShowRecoveryModal(true); }}
-                        className="text-white small text-decoration-none fw-bold"
-                        style={{ textShadow: '1px 1px 2px black' }}
+                        className="text-white small text-decoration-underline fw-bold"
+                        style={{ textShadow: '1px 1px 2px black', textDecorationColor: 'white' }}
                       >
                         ¿Olvidaste tu contraseña?
                       </Link>
 
-                      {/* NUEVO LINK DE ADMINISTRADOR */}
                       <Link
                         to="#"
                         onClick={(e) => { e.preventDefault(); setShowAdminModal(true); }}
-                        className="text-warning small text-decoration-none fw-bold"
-                        style={{ textShadow: '1px 1px 2px black' }}
+                        className="text-white small text-decoration-underline fw-bold"
+                        style={{ textShadow: '1px 1px 2px black', textDecorationColor: 'white' }}
                       >
                         Acceso Administrador
                       </Link>
@@ -274,7 +282,6 @@ const Login = () => {
           </CRow>
         </CContainer>
 
-        {/* MODAL DE ACCESO ADMINISTRADOR (componente separado) */}
         <AdminLoginModal
           visible={showAdminModal}
           onClose={() => setShowAdminModal(false)}

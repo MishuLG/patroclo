@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import axios from 'axios'
 import {
   CButton,
   CCard,
@@ -25,6 +26,7 @@ import {
 } from '@coreui/react'
 
 const UserCrud = () => {
+  const API_URL = 'http://localhost:3001/users'
   const [users, setUsers] = useState([])
   const [form, setForm] = useState({
     id: null,
@@ -38,8 +40,8 @@ const UserCrud = () => {
   })
   
   const [selectedUser, setSelectedUser] = useState(null)
-  const [modalFormVisible, setModalFormVisible] = useState(false) // Modal para agregar/editar
-  const [modalViewVisible, setModalViewVisible] = useState(false) // Modal para ver detalles
+  const [modalFormVisible, setModalFormVisible] = useState(false)
+  const [modalViewVisible, setModalViewVisible] = useState(false)
   const [errorBanner, setErrorBanner] = useState({ message: '', visible: false })
   const [errorFields, setErrorFields] = useState([])
   const errorStyle = {
@@ -52,12 +54,20 @@ const UserCrud = () => {
   const carreras = ['Ingeniería de Sistemas', 'Ingeniería civil', 'Ingeniería electrica', 'Administración', 'turismo']
   const semestres = Array.from({ length: 8 }, (_, i) => (i + 1).toString())
 
+  // Cargar usuarios al montar el componente
   useEffect(() => {
-    setUsers([
-      { id: 1, nombre: 'Liander', apellido: 'Rincon', cedula: '30163662', carrera: 'Ingeniería de Sistemas', semestre: '6', correo: 'lianderclaret@gmail.com', telefono: '04127459611' },
-      { id: 2, nombre: 'Maria', apellido: 'Perez', cedula: '30134562', carrera: 'turismo', semestre: '4', correo: 'mariaperez@gmail.com', telefono: '04248799757' },
-    ])
+    fetchUsers()
   }, [])
+
+  const fetchUsers = async () => {
+    try {
+      const response = await axios.get(API_URL)
+      setUsers(response.data)
+    } catch (error) {
+      console.error('Error cargando usuarios:', error)
+      setErrorBanner({ message: 'Error de conexión con el servidor', visible: true })
+    }
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -120,7 +130,7 @@ const UserCrud = () => {
       }, 3000)
       return false
     }
-    // Verificar duplicados (ignorar el propio registro si está en edición)
+    // Verificar duplicados en la lista local (ya cargada)
     const conflict = users.find((u) => u.id !== form.id && (u.cedula === cedula || u.correo === correo || u.telefono === telefono))
     if (conflict) {
       let field = ''
@@ -130,7 +140,6 @@ const UserCrud = () => {
       else if (conflict.telefono === telefono) { field = 'Teléfono'; fieldKey = 'telefono' }
       setErrorFields(fieldKey ? [fieldKey] : [])
       setErrorBanner({ message: `${field} ya existe en otro registro.`, visible: true })
-      // ocultar automáticamente después de 3s
       setTimeout(() => {
         setErrorBanner({ message: '', visible: false })
         setErrorFields([])
@@ -140,20 +149,25 @@ const UserCrud = () => {
     return true
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!validateForm()) return
 
-    if (form.id === null) {
-      const newUser = {
-        id: users.length > 0 ? Math.max(...users.map((u) => u.id)) + 1 : 1,
-        ...form,
+    try {
+      if (form.id === null) {
+        // Crear nuevo usuario (POST)
+        const { id, ...newUser } = form // Quitamos el ID null para que json-server lo genere
+        await axios.post(API_URL, newUser)
+      } else {
+        // Editar usuario existente (PUT)
+        await axios.put(`${API_URL}/${form.id}`, form)
       }
-      setUsers([...users, newUser])
-    } else {
-      setUsers(users.map((user) => (user.id === form.id ? { ...form } : user)))
+      fetchUsers() // Recargar datos
+      closeFormModal()
+    } catch (error) {
+      console.error('Error guardando usuario:', error)
+      setErrorBanner({ message: 'Error guardando datos', visible: true })
     }
-    closeFormModal()
   }
 
   const handleEdit = (user) => {
@@ -163,9 +177,15 @@ const UserCrud = () => {
     setModalFormVisible(true)
   }
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('¿Estás seguro de que deseas eliminar este estudiante?')) {
-      setUsers(users.filter((user) => user.id !== id))
+      try {
+        await axios.delete(`${API_URL}/${id}`)
+        fetchUsers() // Recargar datos
+      } catch (error) {
+        console.error('Error eliminando usuario:', error)
+        alert('Error eliminando usuario')
+      }
     }
   }
 
@@ -209,7 +229,7 @@ const UserCrud = () => {
             />
             <CTooltip content="Agregar nuevo estudiante">
               <CButton color="primary" onClick={() => setModalFormVisible(true)}>
-                <span style={{ fontSize: '1.2rem' }}>✎</span> {/* Icono de lápiz */}
+                <span style={{ fontSize: '1.2rem' }}>✎</span>
               </CButton>
             </CTooltip>
           </CCol>
@@ -257,7 +277,6 @@ const UserCrud = () => {
           </CModalHeader>
           <CForm onSubmit={handleSubmit}>
             <CModalBody>
-              {/* Banner de error animado */}
               <div
                 style={{
                   height: 36,

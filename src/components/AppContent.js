@@ -2,12 +2,14 @@ import React, { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { CContainer, CSpinner } from '@coreui/react'
 
-// routes config
+// Importar rutas
 import routes from '../routes'
 
 const AppContent = () => {
+  const userRole = localStorage.getItem('userRole')
+
   return (
-    <CContainer className="px-4" lg>
+    <CContainer lg>
       <Suspense fallback={<CSpinner color="primary" />}>
         <Routes>
           {routes.map((route, idx) => {
@@ -18,7 +20,13 @@ const AppContent = () => {
                   path={route.path}
                   exact={route.exact}
                   name={route.name}
-                  element={<route.element />}
+                  element={
+                    (route.role && route.role !== userRole) ? (
+                      <Navigate to="/404" replace /> 
+                    ) : (
+                      <route.element />
+                    )
+                  }
                 />
               )
             )
@@ -30,4 +38,4 @@ const AppContent = () => {
   )
 }
 
-export default React.memo(AppContent)
+export default AppContent

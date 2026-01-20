@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import {
   CButton,
   CCard,
@@ -15,6 +16,7 @@ import LoadingOverlay from '../../../components/LoadingOverlay/LoadingOverlay'
 
 const Register = () => {
   const navigate = useNavigate()
+  const API_URL = 'http://localhost:3001/users'
 
   const [nombre, setNombre] = useState('')
   const [apellido, setApellido] = useState('')
@@ -32,20 +34,14 @@ const Register = () => {
   const [showRepeatPass, setShowRepeatPass] = useState(false)
   const [isNavigating, setIsNavigating] = useState(false)
 
-  // --- FUNCIONES DE VALIDACIÓN CORREGIDAS ---
-
   const handleNombreChange = (e) => {
     const value = e.target.value
-    if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(value)) {
-      setNombre(value) // Actualiza solo nombre
-    }
+    if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(value)) setNombre(value)
   }
 
   const handleApellidoChange = (e) => {
     const value = e.target.value
-    if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(value)) {
-      setApellido(value) // Actualiza solo apellido
-    }
+    if (/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/.test(value)) setApellido(value)
   }
 
   const handleCedulaChange = (e) => {
@@ -57,7 +53,7 @@ const Register = () => {
     }
   }
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -91,16 +87,42 @@ const Register = () => {
       return
     }
 
-    const usersJson = localStorage.getItem('users')
-    const users = usersJson ? JSON.parse(usersJson) : []
-    if (users.find((u) => u.username === username)) {
-      triggerError('El usuario ya existe')
-      return
-    }
+    try {
+      // Verificar duplicados en el servidor
+      const { data: userCheck } = await axios.get(`${API_URL}?username=${username}`)
+      const { data: cedulaCheck } = await axios.get(`${API_URL}?cedula=${cedula}`)
 
-    users.push({ nombre, apellido, cedula, username, email, semestre, carrera, password })
-    localStorage.setItem('users', JSON.stringify(users))
-    navigate('/login')
+      if (userCheck.length > 0) {
+        triggerError('El usuario ya existe')
+        return
+      }
+      if (cedulaCheck.length > 0) {
+        triggerError('Esta cédula ya está registrada')
+        return
+      }
+
+      // Crear usuario
+      const newUser = {
+        nombre,
+        apellido,
+        cedula,
+        username,
+        email,
+        semestre,
+        carrera,
+        password,
+        role: 'student' // Rol por defecto
+      }
+      
+      await axios.post(API_URL, newUser)
+
+      setIsNavigating(true)
+      setTimeout(() => navigate('/login'), 1000)
+      
+    } catch (err) {
+      console.error(err)
+      triggerError('Error conectando con el servidor')
+    }
   }
 
   const triggerError = (msg) => {
